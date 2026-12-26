@@ -1,8 +1,16 @@
 // publish-release.mjs — 创建/复用 GitHub Release 并上传资产（经 api/uploads.github.com）
-// 用法: node publish-release.mjs <tag> <body> <file...>   （GH_TOKEN 环境变量）
+// 用法: node publish-release.mjs <tag> <body|@bodyFile> <file...>   （GH_TOKEN 环境变量）
+//   body 以 @ 开头时从文件读取（多行说明避免被 shell 按换行拆开参数）
 import fs from 'node:fs';
 
-const [tag, body, ...files] = process.argv.slice(2);
+const [tag, rawBody, ...files] = process.argv.slice(2);
+if (!tag || !rawBody || files.length === 0) {
+  console.error('用法: node scripts/publish-release.mjs <tag> <body|@bodyFile> <file...>   （GH_TOKEN 环境变量）');
+  process.exit(1);
+}
+const body = rawBody.startsWith('@')
+  ? fs.readFileSync(rawBody.slice(1), 'utf8').replace(/^\uFEFF/, '').trimEnd()
+  : rawBody;
 const token = process.env.GH_TOKEN;
 if (!token) throw new Error('GH_TOKEN 未设置');
 const REPO = 'h-yaqi/lingdang-dsh-ui';
@@ -21,11 +29,15 @@ async function call(url, method, { body: b, headers = {}, duplex } = {}) {
   return j;
 }
 
-// 复用已存在的 release（如 tag 已创建）
+// 复用已存在的 release（如 tag 已创建）；复用时同步更新说明
 let rel;
 try {
   rel = await call(`${API}/releases/tags/${tag}`, 'GET');
-  console.log('release reused:', rel.id, rel.html_url);
+  await call(`${API}/releases/${rel.id}`, 'PATCH', {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: tag, body }),
+  });
+  console.log('release reused:', rel.id, rel.html_url, '(说明已更新)');
 } catch {
   rel = await call(`${API}/releases`, 'POST', {
     headers: { 'Content-Type': 'application/json' },

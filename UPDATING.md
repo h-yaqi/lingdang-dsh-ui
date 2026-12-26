@@ -157,3 +157,4 @@ Copy-Item "$env:USERPROFILE\.dsh-desktop\.credentials.yaml" $bak
 | 2026-10-21 | 0.1.4 | 0.2.1-rc.2 | 支持 token 鉴权地址；内置 dsh 升至 0.2.1-rc.2，发布 v0.1.4 |
 | 2026-11-08 | 0.1.4 | 0.2.1-rc.2 | 检查：壳已最新；npm latest `0.2.2-rc.1`（2026-11-04）可用，**未升级** |
 | 2026-11-09 | 0.1.5 | 0.2.2-rc.1 | 升级内置 dsh 至 0.2.2-rc.1；`dist\dsh-desktop-setup-0.1.5.exe`（278,571,561 字节）已发布 [Release v0.1.5](https://github.com/h-yaqi/lingdang-dsh-ui/releases/tag/v0.1.5)，待手动安装 |
+| 2026-12-27 | 0.1.6 | 0.3.0-rc.5 | 升级内置 dsh 至 0.3.0-rc.5（顺带内置 Node 升至 v24.24.0，满足 engines `^24.22.3 \|\| >=26.13.1`）；`dist\dsh-desktop-setup-0.1.6.exe`（270,204,921 字节）已发布 [Release v0.1.6](https://github.com/h-yaqi/lingdang-dsh-ui/releases/tag/v0.1.6)，待手动安装 |
