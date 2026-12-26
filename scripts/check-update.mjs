@@ -190,12 +190,55 @@ function compareVersions(a, b) {
   return 0;
 }
 
-/** 解析 engines.node（如 ">=24.9.0"），判断给定 node 版本是否满足；无法解析返回 null。 */
+/** 判断单个比较器（如 ">=24.9.0"、"^24.22.3"），无法解析返回 null。 */
+function satisfiesComparator(nodeVersion, comparator) {
+  const m = /^(>=|<=|>|<|=|\^|~)?\s*v?(\d+)\.(\d+)\.(\d+)$/.exec(comparator.trim());
+  if (!m) return null;
+  const op = m[1] ?? '=';
+  const major = Number(m[2]);
+  const minor = Number(m[3]);
+  const patch = Number(m[4]);
+  const cmp = compareVersions(nodeVersion, `${major}.${minor}.${patch}`);
+  if (cmp === null) return null;
+  switch (op) {
+    case '>=': return cmp >= 0;
+    case '>': return cmp > 0;
+    case '<=': return cmp <= 0;
+    case '<': return cmp < 0;
+    case '=': return cmp === 0;
+    case '^': {
+      if (cmp < 0) return false;
+      const upper = major === 0 ? (minor === 0 ? `0.0.${patch + 1}` : `0.${minor + 1}.0`) : `${major + 1}.0.0`;
+      return compareVersions(nodeVersion, upper) < 0;
+    }
+    case '~': {
+      if (cmp < 0) return false;
+      return compareVersions(nodeVersion, `${major}.${minor + 1}.0`) < 0;
+    }
+    default: return null;
+  }
+}
+
+/**
+ * 解析 engines.node（如 ">=24.9.0"、"^24.22.3 || >=26.13.1"），判断给定 node 版本是否满足。
+ * 支持 || 备选、>= <= > < = ^ ~ 以及空格并列列表；无法解析返回 null。
+ */
 function satisfiesEngine(nodeVersion, range) {
   if (!nodeVersion || !range) return null;
-  const m = /^>=\s*(\d+)\.(\d+)\.(\d+)$/.exec(String(range).trim());
-  if (!m) return null;
-  return (compareVersions(nodeVersion, `${m[1]}.${m[2]}.${m[3]}`) ?? 0) >= 0;
+  const alternatives = String(range).split('||').map((s) => s.trim()).filter(Boolean);
+  if (alternatives.length === 0) return null;
+  let unknown = false;
+  for (const alt of alternatives) {
+    const comparators = alt.split(/\s+/).filter(Boolean);
+    let allOk = true;
+    for (const comparator of comparators) {
+      const r = satisfiesComparator(nodeVersion, comparator);
+      if (r === null) { unknown = true; allOk = false; break; }
+      if (!r) { allOk = false; break; }
+    }
+    if (allOk) return true;
+  }
+  return unknown ? null : false;
 }
 
 // ---------------------------------------------------------------------------
@@ -266,6 +309,7 @@ function collectLocal(args) {
 
   const vendorPkg = readJson(path.join(REPO, 'vendor', 'dsh', 'node_modules', '@deepseek-ai', 'dsh', 'package.json'));
   local.vendor.dshVersion = vendorPkg?.version ?? null;
+  local.vendor.nodeVersion = nodeVersionFromExe(path.join(REPO, 'vendor', 'node', 'node.exe'));
 
   const profileDir = path.join(dshHome, 'profiles', 'web');
   const profilePkg = readJson(path.join(profileDir, 'package.json'));
@@ -317,6 +361,7 @@ async function main() {
   const coreStatus = npmLatest.version ? statusOf(local.installed.dshVersion, npmLatest.version) : 'unknown';
   const vendorStatus = npmLatest.version ? statusOf(local.vendor.dshVersion, npmLatest.version) : 'unknown';
   const nodeOk = satisfiesEngine(local.installed.nodeVersion, npmLatest.enginesNode);
+  const vendorNodeOk = satisfiesEngine(local.vendor.nodeVersion, npmLatest.enginesNode);
 
   const updatesAvailable = [shellStatus, coreStatus, vendorStatus].includes('behind');
   const report = {
@@ -328,7 +373,13 @@ async function main() {
     shellLatest,
     coreLatest: npmLatest,
     profile: local.profile,
-    status: { shell: shellStatus, core: coreStatus, vendor: vendorStatus, nodeSatisfiesEngines: nodeOk },
+    status: {
+      shell: shellStatus,
+      core: coreStatus,
+      vendor: vendorStatus,
+      nodeSatisfiesEngines: nodeOk,
+      vendorNodeSatisfiesEngines: vendorNodeOk,
+    },
     updatesAvailable,
   };
 
@@ -364,11 +415,13 @@ async function main() {
   }
 
   console.log('\n--- 运行时 ---');
-  line('内置 Node', local.installed.nodeVersion ? `v${local.installed.nodeVersion}` : '未知（未找到 resources/node/node.exe）');
+  line('内置 Node', local.installed.nodeVersion ? `v${local.installed.nodeVersion}（已安装）` : '未知（未找到 resources/node/node.exe）');
+  line('vendor Node', local.vendor.nodeVersion ? `v${local.vendor.nodeVersion}（打包源）` : '未知（未找到 vendor/node/node.exe）');
   if (npmLatest.enginesNode) {
+    const mark = (v) => (v === null ? '❓ 无法判断' : v ? '✅ 满足' : '⚠️ 不满足');
     line(
       'dsh engines',
-      `node ${npmLatest.enginesNode}  ${nodeOk === null ? '❓ 无法判断' : nodeOk ? '✅ 满足' : '⚠️ 不满足（打包前必须先升级内置 node）'}`,
+      `node ${npmLatest.enginesNode}  已安装 ${mark(nodeOk)} / vendor ${mark(vendorNodeOk)}${vendorNodeOk === false ? '（打包前必须先升级内置 node）' : ''}`,
     );
   }
 

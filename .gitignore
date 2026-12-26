@@ -5,3 +5,5 @@ out/
 .electron-cache/
 vendor/
 *.log
+.tmp-*/
+.tmp-smoke-*.txt

@@ -24,7 +24,7 @@
 ## 2. 唯一事实来源（不要猜版本）
 
 - 桌面壳最新版：<https://github.com/h-yaqi/lingdang-dsh-ui/releases/latest>
-- DSH 核心最新版：npm `@deepseek-ai/dsh` 的 `dist-tags.latest`（检查时为 `0.2.2-rc.1`，2026-11-04）
+- DSH 核心最新版：npm `@deepseek-ai/dsh` 的 `dist-tags.latest`（检查时为 `0.3.0-rc.5`，2026-12-23）
 - ⚠️ **不要**用 `@deepseek-ai/dsh-base` / `dsh-web-app` 等散包的 `latest` tag 判断版本：它们的 latest 是历史遗留值（例如 `dsh-base` 的 latest 仍是 `0.0.1-rc.1`），正确版本由 `@deepseek-ai/dsh` 的精确依赖带出。
 - 本地插件：工作区 `plugins` 仓库 git 记录；安装方式是 `link:` 指向源码目录，改完即生效。
 
@@ -38,8 +38,8 @@
 ## 4. 兼容配对规则（升级前逐条核对）
 
 1. **壳 ↔ 核心**：壳 ≥ `0.1.4` 才解析 `dsh web: http://127.0.0.1:PORT/?token=…`（dsh 从 `0.1.2-rc.1` 起带进程 token；壳 `0.1.3` 及更早只会打开 401 页）。升级核心前确认壳版本不低于它。
-2. **内置 Node ↔ dsh engines**：`dsh@0.2.2-rc.1` 要求 `node >=24.9.0`，内置 v24.19.0 满足。若未来 engines 提高，先改 `scripts/prepare-vendor.ps1` 的 `-NodeVersion` 并重新打包，否则内置运行时启动即失败。
-3. **URL 行格式**：核心升级前确认新版本仍打印单行 `dsh web: <url>`。0.2.2-rc.1 与 0.2.1-rc.2 已核对一致（`dsh-web-app/lib/index.js` 的 `dsh web: ${authenticatedUrl}` + `dsh-client-connection` 的 `authenticatedUrl()`）；若变了，同步改 `src/main.js` 的 `URL_LINE_RE`。
+2. **内置 Node ↔ dsh engines**：`dsh@0.3.0-rc.5` 要求 `node ^24.22.3 || >=26.13.1`，内置 v24.24.0 满足（0.2.2-rc.1 之前要求 `>=24.9.0`、内置 v24.19.0；本次升级已同步把内置 Node 升到 v24.24.0）。若未来 engines 提高，先改 `scripts/prepare-vendor.ps1` 的 `-NodeVersion` 并重新打包，否则内置运行时启动即失败。
+3. **URL 行格式**：核心升级前确认新版本仍打印单行 `dsh web: <url>`。0.3.0-rc.5 起改由 `dsh-host-authentication-token` 发 `webserver/entry-url`（label `dsh web`、url 为 `authenticatedUrl`），`dsh-web-app` 逐条打印 `${label}: ${url}`，输出仍是单行 `dsh web: http://127.0.0.1:<port>/?token=…`（0.2.2-rc.1/0.2.1-rc.2 已核对一致；0.3.0-rc.5 冒烟已实测）；若变了，同步改 `src/main.js` 的 `URL_LINE_RE`。
 4. **DSH_HOME 数据**：会话格式是单向迁移（session-format v0→v4）。升级后旧会话自动迁移；降级不保证可读 → 升级前必须备份 DSH_HOME（§6）。
 5. **本地插件回归**：升级核心后必须验证 floating-ball / kanban-board（client + host 两半）。它们依赖 `--dsw-alias-*` 主题 token 与公开 API，跨大版本（0.2 → 0.3）时先验证再发版。
 6. **并发**：同一 DSH_HOME 不能同时跑两个实例（Windows 上 `cordis.yml` 有文件锁）。升级/替换前先完全退出桌面应用。
@@ -58,13 +58,13 @@
    ```
 5. 发布后复跑 `check-update.mjs` 确认 latest 与产物一致
 
-### B. 更新内置 DSH 核心（示例：0.2.1-rc.2 → 0.2.2-rc.1，已于 2026-11-09 完成）
+### B. 更新内置 DSH 核心（示例：0.2.2-rc.1 → 0.3.0-rc.5，已于 2026-12-27 完成）
 
 > 前置：完全退出桌面应用；§4 全部通过；§6 已备份。
 
 1. 取新闭包到临时目录（**npm 缓存必须放在工作区内**，沙箱只允许写工作区；不要装到全局；必须加 `--ignore-scripts`）：
    ```powershell
-   $ver = "0.2.2-rc.1"
+   $ver = "0.3.0-rc.5"
    npm install --prefix .\vendor\dsh.new --cache .\.npm-cache --no-audit --no-fund --prefer-offline --ignore-scripts "@deepseek-ai/dsh@$ver"
    ```
 2. 冒烟（内置 node + 临时 DSH_HOME，看到地址行即成功，Ctrl+C 退出）：
@@ -83,7 +83,7 @@
    ```
    产物：`dist\dsh-desktop-setup-<ver>.exe` + `.blockmap` + `latest.yml`
 5. 安装新包 → `verify-install.ps1 -Root ...` → 按 §7 验证
-6. 发布 Release（同 A.4），说明里必须写「内置 dsh 0.2.2-rc.1」
+6. 发布 Release（同 A.4），说明里必须写「内置 dsh 0.3.0-rc.5」
 
 ### C. 只更新 profile 里的插件
 

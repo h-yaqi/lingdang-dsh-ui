@@ -167,13 +167,13 @@ node scripts/check-update.mjs
 
 - 桌面壳最新版：GitHub Release `h-yaqi/lingdang-dsh-ui`
 - 内置 dsh 最新版：npm `@deepseek-ai/dsh` 的 `dist-tags.latest`（⚠️ 不要看 `dsh-base` 等散包的 latest）
-- 当前版本：壳 `0.1.5`、内置 dsh `0.2.2-rc.1`（上一版 0.1.4 内置 dsh `0.2.1-rc.2`）
+- 当前版本：壳 `0.1.6`、内置 dsh `0.3.0-rc.5`、内置 Node `v24.24.0`（上一版 0.1.5 内置 dsh `0.2.2-rc.1`、Node `v24.19.0`）
 
 ## 已知限制 / 后续计划
 
-- 安装包较大（约 279MB，主要来自内置 dsh 依赖闭包；内置 dsh 0.2.2-rc.1 的 v0.1.5 安装包 278,571,561 字节）；
+- 安装包较大（约 270MB，主要来自内置 dsh 依赖闭包；内置 dsh 0.3.0-rc.5 的 v0.1.6 安装包 270,204,921 字节；上一版 v0.1.5 为 278,571,561 字节）；
 - 托盘图标、系统通知、开机自启、代码签名等可作为后续迭代；
-- dsh CLI 升级：本机没有全局 dsh，用 `npm install --prefix .\vendor\dsh --cache .\.npm-cache --ignore-scripts "@deepseek-ai/dsh@<版本>"` 拉取闭包（当前 vendor 内置 **0.2.2-rc.1**）；`prepare:vendor` 只在已有闭包时跳过、不会下载；
+- dsh CLI 升级：本机没有全局 dsh，用 `npm install --prefix .\vendor\dsh --cache .\.npm-cache --ignore-scripts "@deepseek-ai/dsh@<版本>"` 拉取闭包（当前 vendor 内置 **0.3.0-rc.5**）；`prepare:vendor` 只在已有闭包时跳过、不会下载；
   若要指定某个版本的依赖树，用 `-DshRoot <含 @deepseek-ai/dsh 的 node_modules 目录>`，
   脚本检测到 `vendor/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js` 已存在时会跳过，需先移走旧目录。
   打包时加 `--config.electronDist=node_modules/electron/dist` 可复用本地 Electron，避免联网下载超时。

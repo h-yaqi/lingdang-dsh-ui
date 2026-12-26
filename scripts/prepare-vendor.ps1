@@ -13,7 +13,7 @@
 
 param(
   [string]$DshRoot = "",
-  [string]$NodeVersion = "24.19.0"
+  [string]$NodeVersion = "24.24.0"
 )
 
 $ErrorActionPreference = "Stop"
